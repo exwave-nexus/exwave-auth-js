@@ -463,7 +463,8 @@ describe("choices exwave-auth PR #12 made (shared notes, player-rest-api-contrac
       requiresNumber: true,
       requiresSymbol: true,
     });
-    expect(config.oidc.scopes).toContain("openid");
+    // Players never sign in through OIDC, so the config has no client.
+    expect(config).not.toHaveProperty("oidc");
   });
 
   test("user.id is the PAT subject, and players/me answers the bare player", async () => {
