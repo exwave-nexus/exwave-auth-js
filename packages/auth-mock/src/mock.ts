@@ -354,11 +354,6 @@ export async function createMockAuth(options: MockAuthOptions = {}) {
             sign_up_enabled: settings.signUpEnabled,
             password_policy: settings.passwordPolicy,
             allowed_redirect_origins: allowedOrigins,
-            oidc: {
-              issuer: "http://localhost:4010/mock-zitadel",
-              client_id: "mock-client-id@exwave",
-              scopes: ["openid", "profile", "email", "offline_access"],
-            },
             jwks_uri: `${origin}/orbit/v1/jwks`,
           },
           200,

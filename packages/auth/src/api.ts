@@ -190,8 +190,6 @@ export function toUser(p: ApiPlayer): User {
 
 function toConfig(c: Json): PlatformConfig {
   const policy = (c.password_policy ?? {}) as Json;
-  const oidc = (c.oidc ?? {}) as Json;
-  const scopes = oidc.scopes;
   return {
     platformId: c.platform_id as string,
     signUpEnabled: c.sign_up_enabled === true,
@@ -203,15 +201,6 @@ function toConfig(c: Json): PlatformConfig {
       requiresSymbol: policy.requires_symbol as boolean | undefined,
     },
     allowedRedirectOrigins: (c.allowed_redirect_origins as string[]) ?? [],
-    oidc: {
-      issuer: oidc.issuer as string,
-      clientId: oidc.client_id as string,
-      scopes: Array.isArray(scopes)
-        ? scopes
-        : String(scopes ?? "")
-            .split(" ")
-            .filter(Boolean),
-    },
     jwksUri: c.jwks_uri as string,
   };
 }

@@ -86,9 +86,6 @@ const { userId } = await verifyPlayerAccessToken(token, {
 });
 ```
 
-Engines and launchers can sign in with OpenID Connect instead: see
-<https://www.exwave.net/docs/auth/games/>.
-
 ## Errors
 
 Calls throw an `ExwaveAuthError` with a `code`. `describeError(error)` says it

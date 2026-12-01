@@ -33,7 +33,6 @@ export interface PlatformConfig {
   signUpEnabled: boolean;
   passwordPolicy: PasswordPolicy;
   allowedRedirectOrigins: string[];
-  oidc: { issuer: string; clientId: string; scopes: string[] };
   jwksUri: string;
 }
 
