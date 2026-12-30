@@ -106,15 +106,19 @@ Concise, imperative commit subjects. PRs say why, and how it was verified.
 ## Releases
 
 The packages share one version and are public on npm. Bump `version` in
-every `packages/*/package.json` and merge to `main`. Then, from a clean
-checkout of that commit, `bun run stage`, and a maintainer publishes each
-`packages/*/publish/` by hand, dependencies first (`@exwave-nexus/auth`,
-`-react`, `-nextjs`, `-mock`, then `create-exwave`): `npm login`, then `npm
-publish ./packages/<name>/publish --access public`, confirming each with 2FA.
-CI can't publish: npm restricts tokens that bypass 2FA, and trusted
-publishing isn't set up. Last, push the matching tag (`git tag v0.3.0 && git
-push origin v0.3.0`): the Release workflow checks it, runs the checks and the
-smoke test, and skips the versions already on npm.
+every `packages/*/package.json`, run `bun install` and `bun run
+registry:build`, and merge to `main`. Then push the matching tag from that
+commit (`git tag v0.3.0 && git push origin v0.3.0`): the Release workflow
+checks it, runs the checks and the smoke test, and publishes to npm,
+dependencies first. If a job fails, rerun it: versions already on npm are
+skipped.
+
+There is no npm token. Each package trusts this repository's `release.yml` and
+its `npm` environment, which only `v*` tags can use (npm calls this [trusted
+publishing](https://docs.npmjs.com/trusted-publishers)). For a new package,
+publish its first version by hand, then run `npm trust github <package> --repo
+exwave-nexus/exwave-auth-js --file release.yml --env npm --allow-publish`. Its
+next version must be published within 2 days, or npm drops the setup.
 
 The repository is public, so its workflows run on GitHub's hosted runners
 (`ubuntu-latest`): the org's `exwave-root` runners never take public
