@@ -1,11 +1,12 @@
 name: Release
 
-# Push a tag named after the packages' shared version (v0.3.0) once the
-# packages are on npm: they are published by hand (AGENTS.md, Releases). This
-# checks the tag, runs the checks and the smoke test, then publishes any
-# version npm doesn't have yet with the NPM_TOKEN secret. That last step fails
-# for now, because npm restricts tokens that bypass 2FA; trusted publishing
-# from these hosted runners would replace the token.
+# Push a tag named after the packages' shared version (v0.3.0): this checks the
+# tag, runs the checks and the smoke test, then publishes to npm the packages
+# whose version npm doesn't have yet.
+#
+# There is no npm token: each package trusts this repository, this file's name
+# and the "npm" environment (AGENTS.md, Releases), so renaming any of them stops
+# publishing.
 on:
   push:
     tags: ["v*"]
@@ -18,9 +19,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  build:
     # Hosted: the repository is public, so the exwave-root runners never take
-    # its jobs, and npm's trusted publishing only works from hosted runners.
+    # its jobs.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -30,15 +31,6 @@ jobs:
       - uses: actions/setup-node@v7.1.0
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
-      - name: Check the npm token is set
-        run: |
-          if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "::error::Add an NPM_TOKEN repository secret that can publish the packages"
-            exit 1
-          fi
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       - run: bun install --frozen-lockfile
       - name: Check the tag matches the versions
         run: bun scripts/check-versions.ts "$GITHUB_REF_NAME"
@@ -51,6 +43,36 @@ jobs:
       - name: Build, stage and smoke-test
         # Smoke stages too: it installs the tarballs the next step publishes.
         run: bun run smoke
+      - name: Pack
+        run: |
+          mkdir npm-packages
+          for dir in auth auth-react auth-nextjs auth-mock create; do
+            npm pack "./packages/$dir/publish" --pack-destination npm-packages
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-packages
+          path: npm-packages/
+          retention-days: 14
+
+  npm:
+    # Installs nothing: other code never runs in the job that may publish.
+    needs: build
+    runs-on: ubuntu-latest # npm accepts GitHub's own runners only
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # the signed message that npm checks instead of a token
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24 # npm 11.5.1 or later
+          package-manager-cache: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-packages
+          path: npm-packages
       - name: Publish
         # Published versions can't be overwritten: skip one that is already
         # there, so a rerun after a partial failure finishes the rest. The
@@ -59,14 +81,14 @@ jobs:
         run: |
           npmjs="--registry=https://registry.npmjs.org/ --@exwave-nexus:registry=https://registry.npmjs.org/"
           # Dependencies first: each package can install the ones before it.
-          for dir in packages/auth packages/auth-react packages/auth-nextjs packages/auth-mock packages/create; do
-            name=$(jq -r .name "$dir/publish/package.json")
-            version=$(jq -r .version "$dir/publish/package.json")
+          for dir in auth auth-react auth-nextjs auth-mock create; do
+            name=$(jq -r .name "packages/$dir/package.json")
+            version=$(jq -r .version "packages/$dir/package.json")
             if npm view "$name@$version" version $npmjs >/dev/null 2>&1; then
               echo "$name@$version is already published"
             else
-              npm publish "./$dir/publish" --access public $npmjs
+              # npm pack's file name: @scope/name becomes scope-name.
+              file=$(echo "$name" | sed 's/^@//; s|/|-|')-$version.tgz
+              npm publish "./npm-packages/$file" --access public $npmjs
             fi
           done
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
