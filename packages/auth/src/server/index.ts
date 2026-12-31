@@ -36,6 +36,18 @@ export {
 } from "./cookie";
 export { handleAuthRequest } from "./handler";
 export {
+  createPlayerTokens,
+  type PlayerToken,
+  type PlayerTokens,
+  type PlayerTokensOptions,
+} from "./player-tokens";
+export {
+  createTokenVerifier,
+  type PlayerIdentity,
+  type TokenVerifier,
+  type TokenVerifierOptions,
+} from "./token-verifier";
+export {
   PAT_AUDIENCE,
   PAT_ISSUER,
   playerJwks,
