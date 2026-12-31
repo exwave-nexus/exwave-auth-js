@@ -86,6 +86,51 @@ const { userId } = await verifyPlayerAccessToken(token, {
 });
 ```
 
+`verifyPlayerAccessToken` only accepts players with an Exwave Auth account.
+For players who sign in any other way, use `createTokenVerifier` below.
+
+## Games: players your own backend signs in
+
+When you already have player accounts, your backend checks the player, then
+asks Exwave for their token. In **Nexus → API Keys**, create a key with
+**Auth** checked on the **Player** row. Keep it on your backend: never put it
+in a game build.
+
+```ts
+import { createPlayerTokens } from "@exwave-nexus/auth/server";
+
+const tokens = createPlayerTokens({
+  apiKey: process.env.EXWAVE_API_KEY,
+  platform: process.env.EXWAVE_PLATFORM_ID,
+});
+
+// Your own player ID, once you know who the player is.
+const { accessToken, expiresIn } = await tokens.issueTrusted("player-42");
+```
+
+Send `accessToken` to the game. It works for `expiresIn` seconds, 900 at most:
+the game asks your backend for a new one before then.
+
+When the game calls your backend or your game server, check the token it sends.
+This needs no API key:
+
+```ts
+import { createTokenVerifier } from "@exwave-nexus/auth/server";
+
+const verifier = createTokenVerifier({
+  platformId: process.env.EXWAVE_PLATFORM_ID,
+});
+
+const player = await verifier.verify(token);
+player.playerId; // "player-42"
+player.method; // "trusted"
+```
+
+`verify` throws `invalid_token` for a token that is expired, forged or from
+another game. It accepts every sign-in method, such as `managed`, `steam` or
+`eos`. Two methods can use the same `playerId`, so save players under
+`player.key` (`trusted:player-42`), or refuse the methods you don't use.
+
 ## Errors
 
 Calls throw an `ExwaveAuthError` with a `code`. `describeError(error)` says it
@@ -102,6 +147,11 @@ in words.
 | `invalid_redirect_to` | The page's origin isn't the Site URL or a Redirect URL in Nexus |
 | `site_url_required` | An email had nowhere to link to: no `redirectTo`, and no Site URL in Nexus |
 | `rate_limited` | Too many attempts: retry after `error.retryAfter` seconds |
+| `unauthorized` | On your server: the API key is wrong, revoked or expired |
+| `permission_denied` | The API key lacks a permission: **Auth** on the **Player** row for `issueTrusted` |
+| `platform_not_found` | The platform doesn't exist, or the API key can't use it |
+| `invalid_token` | The player token is expired, forged or from another platform |
+| `network_error` | Exwave couldn't be reached: try again |
 
 ## Upgrading
 
