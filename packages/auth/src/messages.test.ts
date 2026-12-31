@@ -29,6 +29,9 @@ describe("messages", () => {
     expect(describeError(new ExwaveAuthError("player_locked", 403))).toBe(
       "This account is locked. Contact support.",
     );
+    expect(describeError(new ExwaveAuthError("not_invited", 403))).toBe(
+      "Only testers can sign in here. Ask the game's team to add your email.",
+    );
     expect(describeError(new ExwaveAuthError("rate_limited", 429, 600))).toBe(
       "Too many attempts. Try again in 10 min.",
     );

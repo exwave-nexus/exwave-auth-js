@@ -11,6 +11,8 @@ export const defaultMessages = {
   "error.email_not_verified":
     "Verify your email first: open the link we sent you.",
   "error.player_locked": "This account is locked. Contact support.",
+  "error.not_invited":
+    "Only testers can sign in here. Ask the game's team to add your email.",
   "error.rate_limited": "Too many attempts. Try again in {wait}.",
   "error.rate_limited.minutes": "{minutes} min",
   "error.rate_limited.later": "a few minutes",

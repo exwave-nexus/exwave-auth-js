@@ -1,6 +1,6 @@
 {
   "name": "@exwave-nexus/auth-react",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "private": true,
   "type": "module",
   "description": "Exwave Auth for React: the provider, and hooks for sign-in, sign-up, email links, password reset and sign-out.",

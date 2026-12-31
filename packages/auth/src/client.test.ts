@@ -258,6 +258,22 @@ describe("ended sessions", () => {
       });
     });
 
+  test("a removed tester stays signed in, and plays again once re-added", async () => {
+    const { clock, api, auth } = setup({ autoRefresh: false });
+    await auth.signIn(SIGN_IN);
+    api.handlers.set("players/token/refresh", () =>
+      Response.json({ error: "not_invited", player_id: "1" }, { status: 403 }),
+    );
+    clock.current += 900_000;
+    const failure = await auth.getPlayerAccessToken().catch((e) => e);
+    expect(failure.code).toBe("not_invited");
+    expect(await auth.getSession()).not.toBeNull();
+    api.handlers.set("players/token/refresh", () =>
+      Response.json(api.tokens("exw_rt_2")),
+    );
+    expect(await auth.getPlayerAccessToken()).toBeString();
+  });
+
   test("a reload that finds the account locked reports why on INITIAL_SESSION", async () => {
     // Production: lock in Nexus, reload, and the SPA dropped to sign-in silently.
     const { clock, api, storage } = setup();
