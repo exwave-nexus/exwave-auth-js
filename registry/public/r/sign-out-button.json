@@ -4,8 +4,8 @@
   "title": "Sign out button",
   "description": "Signs out here, or on every device.",
   "dependencies": [
-    "@exwave-nexus/auth@^0.4.2",
-    "@exwave-nexus/auth-react@^0.4.2"
+    "@exwave-nexus/auth@^0.4.3",
+    "@exwave-nexus/auth-react@^0.4.3"
   ],
   "registryDependencies": [
     "button"
