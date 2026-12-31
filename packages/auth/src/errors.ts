@@ -11,6 +11,7 @@ export type ExwaveAuthErrorCode =
   | "invalid_credentials"
   | "email_not_verified"
   | "player_locked"
+  | "not_invited"
   | "rate_limited"
   | "invalid_refresh_token"
   | "invalid_request"

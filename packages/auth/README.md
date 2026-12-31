@@ -141,6 +141,7 @@ in words.
 | `invalid_credentials` | Wrong login or password |
 | `email_not_verified` | The user hasn't opened the verification link yet |
 | `player_locked` | The account was locked in Nexus (the session ends with `account_locked`) |
+| `not_invited` | The user isn't a tester of this environment, such as `dev`: add their email in Nexus → Auth → Testers |
 | `email_taken` | Sign-up with an email that's already in use |
 | `weak_password` | The password breaks the platform's rules, listed in `error.failedRules` |
 | `invalid_code` | The email link was already used or has expired |
