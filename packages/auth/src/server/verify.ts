@@ -33,8 +33,8 @@ export interface VerifiedPlayer {
 /**
  * Verifies a managed-auth PAT: signature against `/orbit/v1/jwks`, `iss`,
  * `aud`, expiry, `project_id`, and the `managed:<platform>:` subject.
- * Throws `ExwaveAuthError("invalid_token")` otherwise. Players who sign in
- * another way are refused: `createTokenVerifier()` accepts them.
+ * Throws `ExwaveAuthError("invalid_token")` otherwise. It refuses
+ * players who signed in another way, so use `createTokenVerifier()` for them.
  */
 export async function verifyPlayerAccessToken(
   token: string,

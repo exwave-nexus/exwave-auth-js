@@ -91,28 +91,31 @@ For players who sign in any other way, use `createTokenVerifier` below.
 
 ## Games: players your own backend signs in
 
-When you already have player accounts, your backend checks the player, then
-asks Exwave for their token. In **Nexus → API Keys**, create a key with
-**Auth** checked on the **Player** row. Keep it on your backend: never put it
-in a game build.
+If you already have player accounts, your backend can sign players in itself.
+It checks who the player is, and then it asks Exwave for a token for that
+player. To do this, it needs an API key, which you create in **Nexus → API
+Keys** with **Auth** checked on the **Player** row. Keep this key on your
+backend and never put it in a game build, because anyone who has it can sign in
+as any player.
 
 ```ts
-import { createPlayerTokens } from "@exwave-nexus/auth/server";
+import { createTokenIssuer } from "@exwave-nexus/auth/server";
 
-const tokens = createPlayerTokens({
+const issuer = createTokenIssuer({
   apiKey: process.env.EXWAVE_API_KEY,
   platform: process.env.EXWAVE_PLATFORM_ID,
 });
 
-// Your own player ID, once you know who the player is.
-const { accessToken, expiresIn } = await tokens.issueTrusted("player-42");
+// Pass your own ID for the player, after you have checked who they are.
+const { accessToken, expiresIn } = await issuer.issueTrusted("player-42");
 ```
 
-Send `accessToken` to the game. It works for `expiresIn` seconds, 900 at most:
-the game asks your backend for a new one before then.
+Send `accessToken` to the game. The token expires after `expiresIn` seconds,
+which is never more than 900, so the game must ask your backend for a new one
+before that.
 
-When the game calls your backend or your game server, check the token it sends.
-This needs no API key:
+The game then sends this token when it calls your backend or your game server.
+You can check the token there without an API key:
 
 ```ts
 import { createTokenVerifier } from "@exwave-nexus/auth/server";
@@ -126,10 +129,14 @@ player.playerId; // "player-42"
 player.method; // "trusted"
 ```
 
-`verify` throws `invalid_token` for a token that is expired, forged or from
-another game. It accepts every sign-in method, such as `managed`, `steam` or
-`eos`. Two methods can use the same `playerId`, so save players under
-`player.key` (`trusted:player-42`), or refuse the methods you don't use.
+`verify` throws `invalid_token` when the token is expired, forged or from
+another game. It accepts players from every sign-in method, such as `managed`,
+`steam` or `eos`. Two players who use different methods can have the same
+`playerId`, so save each player under `player.key`, which also contains the
+method (`trusted:player-42`).
+
+`createTokenIssuer` was called `createPlayerTokens` up to version 0.4.3. The old
+name still works, but it is deprecated.
 
 ## Errors
 

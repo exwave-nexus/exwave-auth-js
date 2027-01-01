@@ -20,9 +20,9 @@ const CONTROL_CHARACTER = /\p{Cc}/u;
 
 export type TokenVerifierOptions = (
   | {
-      /** The platform's ID, a UUID (not its slug). */
+      /** The ID of your platform. It is a UUID, and the slug does not work here. */
       platformId: string | undefined;
-      /** The Auth service; Exwave's by default. */
+      /** The address of Exwave Auth. You only need to set it in tests. */
       authOrigin?: string;
     }
   | { publishableKey: string }
@@ -33,25 +33,37 @@ export type TokenVerifierOptions = (
   now?: () => number;
 };
 
-/** A player whose token checked out. */
+/** The player that a valid token belongs to. */
 export interface PlayerIdentity {
-  /** The token's subject, `<method>:<platform id>:<encoded player ID>`. */
+  /** The subject of the token, written `<method>:<platform id>:<encoded player ID>`. */
   id: string;
-  /** `<method>:<player ID>`, unique in the platform: save players under it. */
+  /**
+   * The sign-in method and the player ID, such as `trusted:player-42`. It is
+   * unique in your platform, so use it to save the player in your database.
+   */
   key: string;
-  /** How the player signed in: `trusted` (your backend), `managed`, `steam`, `eos`… */
+  /**
+   * How the player signed in, such as `managed`, `steam` or `eos`. It is
+   * `trusted` when your own server signed the player in.
+   */
   method: string;
-  /** The ID within the method: for `trusted`, the one your backend passed. */
+  /**
+   * The ID of the player for that sign-in method. When the method is
+   * `trusted`, it is the ID that your server passed to `issueTrusted`.
+   */
   playerId: string;
   platformId: string;
   organizationId: string;
-  /** When the token expires, in milliseconds since the epoch. */
+  /** When the token expires, as a timestamp in milliseconds like `Date.now()`. */
   expiresAt: number;
 }
 
 const invalidToken = () => new ExwaveAuthError("invalid_token", 401);
 
-/** Exwave's public keys. Failing to fetch them says nothing about the token. */
+/**
+ * Fetches the public keys of Exwave. When that fails, the error is
+ * `network_error` and not `invalid_token`, because the token may be valid.
+ */
 function remoteKeys(authOrigin: string): JWTVerifyGetKey {
   const keys = createRemoteJWKSet(new URL("/orbit/v1/jwks", authOrigin), {
     cacheMaxAge: 5 * 60_000,
@@ -102,9 +114,10 @@ function readPlayer(
 }
 
 /**
- * Checks player access tokens on a backend or a game server, whatever way the
- * player signed in. Needs no API key. Make one and keep it: it caches Exwave's
- * public keys, so most checks make no request.
+ * Creates an object that checks player tokens on your backend or your game
+ * server. It accepts every sign-in method and does not need an API key. Create
+ * it once when your server starts, because it keeps the public keys of Exwave
+ * in memory and most checks then need no request.
  */
 export function createTokenVerifier(options: TokenVerifierOptions) {
   const target =
@@ -121,8 +134,9 @@ export function createTokenVerifier(options: TokenVerifierOptions) {
 
   return {
     /**
-     * The player the token names. Throws `invalid_token` when it isn't valid
-     * for this platform, and `network_error` when Exwave's keys can't be read.
+     * Checks the token and returns the player it belongs to. It throws
+     * `invalid_token` when the token is not valid for your platform, and
+     * `network_error` when it cannot fetch the public keys of Exwave.
      */
     async verify(token: string): Promise<PlayerIdentity> {
       if (typeof token !== "string" || token.length > MAX_TOKEN_LENGTH)
@@ -141,7 +155,7 @@ export function createTokenVerifier(options: TokenVerifierOptions) {
             algorithms: ["EdDSA"],
             requiredClaims: ["sub", "iat", "exp"],
             clockTolerance: LEEWAY_SECONDS,
-            // Also makes jose refuse tokens issued in the future.
+            // This option also makes jose refuse tokens that were issued in the future.
             maxTokenAge: MAX_LIFETIME_SECONDS + LEEWAY_SECONDS,
             currentDate: new Date(now()),
           },
