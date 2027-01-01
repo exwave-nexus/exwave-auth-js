@@ -3,23 +3,27 @@ import { ExwaveAuthError } from "../errors";
 const API_URL = "https://api.exwave.net";
 const TIMEOUT_MS = 10_000;
 
-export interface PlayerTokensOptions {
+export interface TokenIssuerOptions {
   /**
-   * An organization API key with **Auth** on the **Player** row
-   * (`player:auth`). A secret: never put it in a game or a web page.
+   * An organization API key with the `player:auth` permission, which Nexus
+   * shows as **Auth** on the **Player** row. Keep it on your server, because
+   * anyone who has it can sign in as any player.
    */
   apiKey: string | undefined;
-  /** The platform's ID or slug. */
+  /** The ID or the slug of your platform. */
   platform: string | undefined;
-  /** The developer API; Exwave's by default. */
+  /** The address of the Exwave API. You only need to set it in tests. */
   apiUrl?: string;
   fetch?: typeof fetch;
 }
 
 export interface PlayerToken {
-  /** The player access token (PAT): send it to the game. */
+  /** The player access token, which your server sends to the game. */
   accessToken: string;
-  /** Seconds until it expires: 900 at most, and never past the API key's expiry. */
+  /**
+   * The number of seconds before the token expires. It is at most 900, and
+   * less when the API key itself expires sooner.
+   */
   expiresIn: number;
 }
 
@@ -48,18 +52,22 @@ function toError(response: Response, body: ErrorBody | null) {
   );
 }
 
-/** Issues player access tokens from your own backend, for players it signed in. */
-export function createPlayerTokens(options: PlayerTokensOptions) {
+/**
+ * Creates an object that asks Exwave for player tokens, using your API key.
+ * Creating it sends nothing to Exwave, so you can do it once when your server
+ * starts and then call `issueTrusted` each time a player signs in.
+ */
+export function createTokenIssuer(options: TokenIssuerOptions) {
   const { apiKey, platform, apiUrl = API_URL } = options;
-  if (!apiKey) throw new TypeError("createPlayerTokens: apiKey is missing.");
-  if (!platform)
-    throw new TypeError("createPlayerTokens: platform is missing.");
+  if (!apiKey) throw new TypeError("createTokenIssuer: apiKey is missing.");
+  if (!platform) throw new TypeError("createTokenIssuer: platform is missing.");
   const url = `${apiUrl.replace(/\/$/, "")}/v1/platforms/${encodeURIComponent(platform)}/player-access-tokens/trusted`;
 
   return {
     /**
-     * A token for a player your backend vouches for. Check who they are
-     * first: Exwave trusts the ID you pass (1 to 256 characters).
+     * Asks Exwave for a token for one of your players. Exwave does not check
+     * who the player is, so your server must do that before it calls this.
+     * The player ID is your own and can have 1 to 256 characters.
      */
     async issueTrusted(playerId: string): Promise<PlayerToken> {
       let response: Response;
@@ -88,4 +96,11 @@ export function createPlayerTokens(options: PlayerTokensOptions) {
   };
 }
 
-export type PlayerTokens = ReturnType<typeof createPlayerTokens>;
+export type TokenIssuer = ReturnType<typeof createTokenIssuer>;
+
+/** @deprecated This function is now called `createTokenIssuer`. */
+export const createPlayerTokens = createTokenIssuer;
+/** @deprecated This type is now called `TokenIssuer`. */
+export type PlayerTokens = TokenIssuer;
+/** @deprecated This type is now called `TokenIssuerOptions`. */
+export type PlayerTokensOptions = TokenIssuerOptions;

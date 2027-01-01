@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { createPlayerTokens } from "./player-tokens";
+import { createPlayerTokens, createTokenIssuer } from "./token-issuer";
 
 const calls: { url: string; init: RequestInit }[] = [];
 
 function tokens(answer: () => Response, platform = "my-game") {
   calls.length = 0;
-  return createPlayerTokens({
+  return createTokenIssuer({
     apiKey: "exn_test",
     platform,
     fetch: (async (url: string, init: RequestInit) => {
@@ -15,7 +15,7 @@ function tokens(answer: () => Response, platform = "my-game") {
   });
 }
 
-describe("createPlayerTokens", () => {
+describe("createTokenIssuer", () => {
   test("asks for a trusted token with the API key", async () => {
     const result = await tokens(() =>
       Response.json({
@@ -91,9 +91,13 @@ describe("createPlayerTokens", () => {
 
   test("says which setting is missing", () => {
     const missing = { apiKey: undefined, platform: "my-game" };
-    expect(() => createPlayerTokens(missing)).toThrow("apiKey");
+    expect(() => createTokenIssuer(missing)).toThrow("apiKey");
     expect(() =>
-      createPlayerTokens({ apiKey: "exn_test", platform: "" }),
+      createTokenIssuer({ apiKey: "exn_test", platform: "" }),
     ).toThrow("platform");
+  });
+
+  test("still works under its old name", () => {
+    expect(createPlayerTokens).toBe(createTokenIssuer);
   });
 });

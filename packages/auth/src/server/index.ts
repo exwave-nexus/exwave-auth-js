@@ -37,10 +37,13 @@ export {
 export { handleAuthRequest } from "./handler";
 export {
   createPlayerTokens,
+  createTokenIssuer,
   type PlayerToken,
   type PlayerTokens,
   type PlayerTokensOptions,
-} from "./player-tokens";
+  type TokenIssuer,
+  type TokenIssuerOptions,
+} from "./token-issuer";
 export {
   createTokenVerifier,
   type PlayerIdentity,
